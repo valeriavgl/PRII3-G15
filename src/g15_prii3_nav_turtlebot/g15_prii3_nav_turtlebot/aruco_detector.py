@@ -115,12 +115,12 @@ class ArucoDetector(Node):
         # Imprime y publica solo si se ha detectado algún ArUco válido
         if self.text:
             self.get_logger().info(f'Coordenadas -> {self.text}')
-            self.pub.publish(String(data=self.text))  # <-- CORREGIDO (String en /arucos)
+            self.pub.publish(String(data=self.text))  
 
             # Publica cada detección en su tópico correspondiente (/overhead_camera/aruco_<id>)
             ahora = self.get_clock().now().to_msg()
             for aruco_id, (x, y, z) in self.datos_por_id.items():
-                pose_msg = PoseStamped()  # <-- CORREGIDO (PoseStamped en /overhead_camera/aruco_<id>)
+                pose_msg = PoseStamped()  
                 pose_msg.header.frame_id = 'map'
                 pose_msg.header.stamp = ahora
                 pose_msg.pose.position.x = x
