@@ -41,25 +41,28 @@ def generate_launch_description():
         parameters=[{'use_sim_time': True}],
     )
 
-    """ autonomous_nav_node = Node(
+    # --- OPCIÓN POR DEFECTO (Sprint 3): Navegación autónoma con lectura de ArUco ---
+    autonomous_nav_node = Node(
         package='g15_prii3_nav_turtlebot',
         executable='autonomous_navigation',
         name='autonomous_navigation',
         output='screen',
         parameters=[{'use_sim_time': True}],
-    ) """
-
-    predefined_nav_node = Node(
-        package='g15_prii3_nav_turtlebot',
-        executable='predefined_navigation',
-        name='predefined_navigation',
-        output='screen',
-        parameters=[{'use_sim_time': True}],
     )
+
+    # --- OPCIÓN ALTERNATIVA (Sprint 3): Navegación directa a coordenadas predefinidas ---
+    # predefined_nav_node = Node(
+    #     package='g15_prii3_nav_turtlebot',
+    #     executable='predefined_navigation',
+    #     name='predefined_navigation',
+    #     output='screen',
+    #     parameters=[{'use_sim_time': True}],
+    # )
 
     return LaunchDescription([
         gazebo,
         nav2_cmd,
         aruco_node,
-        predefined_nav_node,
+        autonomous_nav_node,
+        #predefined_nav_node, # Descomentar y comentar autonomous_nav_node para prueba directa
     ])
