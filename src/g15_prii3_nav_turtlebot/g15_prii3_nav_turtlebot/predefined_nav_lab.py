@@ -1,14 +1,14 @@
 import rclpy
-# Importa la clase general desde el otro archivo (ajusta el nombre de tu paquete si hace falta)
 from nav_struct import Nav2ActionClient
 
 # Coordenadas ArUcos en milímetros 
-arucoAI = (600, 1400)     
-arucoAD = (2400, 1400)     
-ArucoBI = (600, 600)
-ArucoBD = (2400, 600)
+arucoAI = (0.6, 1.4)     
+arucoAD = (2.4, 1.4)     
+ArucoBI = (0.6, 0.6)
+ArucoBD = (2.4, 0.6)
+centro_tablero = (1.5, 1.0)  # metros
 
-lista_arucos = [arucoAI, arucoAD, ArucoBD, ArucoBI]
+lista_arucos = [arucoAI, arucoAD, ArucoBD, ArucoBI, centro_tablero]
 
 def main(args=None):
     rclpy.init(args=args)

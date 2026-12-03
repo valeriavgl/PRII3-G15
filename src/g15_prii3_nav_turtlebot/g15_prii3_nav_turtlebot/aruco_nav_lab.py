@@ -1,41 +1,46 @@
 import rclpy
-from geometry_msgs.msg import PoseArray
-# Importa la misma clase general
+from geometry_msgs.msg import PoseStamped
 from nav_struct import Nav2ActionClient
+
+IDS_VALIDOS = [20, 21, 22, 23] 
+CENTRO_TABLERO = (1.5, 1.0) 
+
 
 def main(args=None):
     rclpy.init(args=args)
     
     # Instancia el cliente general
     nav_client = Nav2ActionClient('cliente_arucos_topico')
-    lista_arucos = []
-    datos_recibidos = False
+    coordenadas_arucos = {}
 
-    # Callback  para guardar las coordenadas del tópico
-    def arucos_callback(msg):
-        nonlocal datos_recibidos
-        if not datos_recibidos:
-            for pose in msg.poses:
-                lista_arucos.append((pose.position.x, pose.position.y))
-            datos_recibidos = True
-            nav_client.get_logger().info(f'Recibidos {len(lista_arucos)} ArUcos del tópico.')
+    # Callback para guardar las coordenadas de cada tópico en metros
+    def arucos_callback(msg, aruco_id):
+        if aruco_id not in coordenadas_arucos:
+            coordenadas_arucos[aruco_id] = (msg.pose.position.x, msg.pose.position.y)
+            nav_client.get_logger().info(
+                f'Recibido ArUco {aruco_id}: X={msg.pose.position.x:.2f}m, Y={msg.pose.position.y:.2f}m'
+            )
 
-    # Añade la suscripción sobre el nodo que detectar Arucos 
-    nav_client.create_subscription(
-        PoseArray,
-        '/arucos',
-        arucos_callback,
-        10
-    )
+    # Suscripción a los 4 tópicos globales de la cámara cenital (/overhead_camera/aruco_20..23)
+    for aruco_id in IDS_VALIDOS:
+        nav_client.create_subscription(
+            PoseStamped,
+            f'/overhead_camera/aruco_{aruco_id}',
+            lambda msg, id_actual=aruco_id: arucos_callback(msg, id_actual),
+            10
+        )
 
-    # Espera a recibir los datos del tópico
-    nav_client.get_logger().info('Esperando coordenadas...')
-    while rclpy.ok() and not datos_recibidos:
+    # Espera a recibir los datos de los 4 ArUcos
+    nav_client.get_logger().info('Esperando coordenadas de los 4 ArUcos...')
+    while rclpy.ok() and len(coordenadas_arucos) < len(IDS_VALIDOS):
         rclpy.spin_once(nav_client)
 
-    # Recorre los ArUcos recibidos usando la clase general
-    for aruco in lista_arucos:
-        nav_client.navegar_y_esperar(aruco, grados=0.0)
+    # Recorre los 4 ArUcos recibidos en orden usando la clase general
+    for aruco_id in IDS_VALIDOS:
+        nav_client.navegar_y_esperar(coordenadas_arucos[aruco_id], grados=0.0)
+
+    # Devuelve el robot al centro del tablero al finalizar (PBI 4.3)
+    nav_client.navegar_y_esperar(CENTRO_TABLERO, grados=0.0)
 
     nav_client.destroy_node()
     rclpy.shutdown()
