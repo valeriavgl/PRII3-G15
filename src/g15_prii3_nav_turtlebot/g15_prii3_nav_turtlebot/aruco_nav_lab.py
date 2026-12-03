@@ -1,6 +1,6 @@
 import rclpy
 from geometry_msgs.msg import PoseStamped
-from nav_struct import Nav2ActionClient
+from g15_prii3_nav_turtlebot.nav_struct import Nav2ActionClient
 
 IDS_VALIDOS = [20, 21, 22, 23] 
 CENTRO_TABLERO = (1.5, 1.0) 

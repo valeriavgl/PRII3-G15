@@ -11,7 +11,7 @@ from sensor_msgs.msg import Image
 from geometry_msgs.msg import PoseStamped
 from std_msgs.msg import String
 
-CALIB_PATH = "/home/valeria/Documents/UPV/3/PRII3-G15/camera/calibration/calibracion_camara.yml"
+CALIB_PATH = "/home/alexa/g15_prii3_ws/camera/calibration/calibracion_camara.yml"
 MARKER_SIZE = 0.1  # metros
 IDS_VALIDOS = [20, 21, 22, 23, 51, 52, 53, 54, 55, 56, 57, 58, 59]
 

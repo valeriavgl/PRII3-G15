@@ -1,5 +1,5 @@
 import rclpy
-from nav_struct import Nav2ActionClient
+from g15_prii3_nav_turtlebot.nav_struct import Nav2ActionClient
 
 # Coordenadas ArUcos en milímetros 
 arucoAI = (0.6, 1.4)     
