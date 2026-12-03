@@ -1,16 +1,30 @@
-from detect_arucos_video import extract_yml
+import sys
 import cv2 as cv
 import cv2.aruco as aruco
 import argparse
 import numpy as np
 
-def main_image():
+def extract_yml(path_doc):
+    # Abre el .yml pasándole la ruta y el modo lectura
+    p_file = cv.FileStorage(path_doc, cv.FILE_STORAGE_READ)
 
+    if not p_file.isOpened():
+        print(f"No se pudo abrir el archivo de calibración: {path_doc}")
+        sys.exit(1)
+
+    # Extracción de los parámetros del archivo .yml
+    cameraMatrix = p_file.getNode("cameraMatrix").mat()
+    distCoeffs = p_file.getNode("distCoeffs").mat()
+    p_file.release()
+
+    return (cameraMatrix, distCoeffs)
+
+def main_image():
     #Menu de opciones
     parser = argparse.ArgumentParser(description="Basic marker detection")
-    parser.add_argument('-v', type=str, default="../camera/calibration/foto_tablero_2.jpg",
+    parser.add_argument('-v', type=str, default="/home/valeria/Documents/UPV/3/PRII3-G15/camera/calibration/foto_tablero_2.jpg",
     help="Input from video or image file; if omitted, input comes from camera")
-    parser.add_argument('-c', type=str, default="../camera/calibration/calibracion_camara.yml",
+    parser.add_argument('-c', type=str, default="/home/valeria/Documents/UPV/3/PRII3-G15/camera/calibration/calibracion_camara.yml",
     help="Camera intrinsic parameters file (needed for camera pose estimation)")
     parser.add_argument('-l', type=float, default=0.1,
     help="Marker side length (in meters); needed for correct scale in camera pose")
