@@ -12,7 +12,7 @@ def main(args=None):
     lista_arucos = []
     datos_recibidos = False
 
-    # Callback local para guardar las coordenadas del tópico
+    # Callback  para guardar las coordenadas del tópico
     def arucos_callback(msg):
         nonlocal datos_recibidos
         if not datos_recibidos:
@@ -21,7 +21,7 @@ def main(args=None):
             datos_recibidos = True
             nav_client.get_logger().info(f'Recibidos {len(lista_arucos)} ArUcos del tópico.')
 
-    # Añade la suscripción sobre el nodo general
+    # Añade la suscripción sobre el nodo que detectar Arucos 
     nav_client.create_subscription(
         PoseArray,
         '/arucos',
