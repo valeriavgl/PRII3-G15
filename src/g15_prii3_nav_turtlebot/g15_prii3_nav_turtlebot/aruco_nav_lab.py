@@ -8,7 +8,6 @@ def main(args=None):
     
     # Instancia el cliente general
     nav_client = Nav2ActionClient('cliente_arucos_topico')
-    
     lista_arucos = []
     datos_recibidos = False
 
