@@ -8,6 +8,7 @@ from cv_bridge import CvBridge
 from rclpy.node import Node
 from rclpy.utilities import remove_ros_args
 from sensor_msgs.msg import Image
+from geometry_msgs.msg import PoseStamped
 from std_msgs.msg import String
 
 CALIB_PATH = "/home/valeria/Documents/UPV/3/PRII3-G15/camera/calibration/calibracion_camara.yml"
@@ -51,7 +52,7 @@ class ArucoDetector(Node):
 
         # Crea un publicador independiente para cada ID válido 
         self.pubs_arucos = {
-            aruco_id: self.create_publisher(String, f'/aruco_{aruco_id}', 10)
+            aruco_id: self.create_publisher(PoseStamped, f'/overhead_camera/aruco_{aruco_id}', 10)
             for aruco_id in IDS_VALIDOS
         }
 
@@ -61,7 +62,7 @@ class ArucoDetector(Node):
         self.pub_img = self.create_publisher(Image, '/image_arucos', 10)
         self.create_timer(0.5, self.callback_topico_aruco)
 
-        self.get_logger().info(f'Escuchando {camara} (rectificar={rectificar}) -> /arucos y /aruco_<id>')
+        self.get_logger().info(f'Escuchando {camara} (rectificar={rectificar}) -> /overhead_camera/aruco_<id>')
 
     def callback_imagen(self, msg):
         image = self.bridge.imgmsg_to_cv2(msg, desired_encoding='bgr8')
@@ -70,7 +71,7 @@ class ArucoDetector(Node):
         img_proc = cv.undistort(image, self.cameraMatrix, self.distCoeffs) if self.rectificar else image
         dist_pnp = np.zeros((4, 1), dtype=np.float32) if self.rectificar else self.distCoeffs
 
-        # Busca marcadores (4x4)
+        # Busca marcadores (4x4 y 5x5)
         corners, ids = None, None
         for det in self.detectores:
             corners, ids, _ = det.detectMarkers(img_proc)
@@ -99,19 +100,11 @@ class ArucoDetector(Node):
                 # Formatea el texto con ID y coordenadas en metros
                 info = f"ID:{id_num} (X:{x:.2f}, Y:{y:.2f}, Z:{z:.2f})"
                 detectados.append(info)
-                detectados_id[id_num] = info
+                detectados_id[id_num] = (float(x), float(y), float(z))  # <-- CORREGIDO (guarda números, no texto)
 
                 # Dibuja el ID y las coordenadas encima de la esquina superior izquierda del ArUco
                 pos_texto = (int(corners[i][0][0][0]), int(corners[i][0][0][1]) - 10)
-                cv.putText(
-                    img_proc,
-                    f"ID:{id_num} X:{x:.2f} Y:{y:.2f} Z:{z:.2f}m",
-                    pos_texto,
-                    cv.FONT_HERSHEY_SIMPLEX,
-                    0.5,
-                    (0, 255, 0),
-                    2
-                )
+                cv.putText(img_proc, f"ID:{id_num} X:{x:.2f} Y:{y:.2f} Z:{z:.2f}m", pos_texto, cv.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
 
         # Guarda los resultados para publicarlos en el timer y envía la imagen procesada
         self.text = " | ".join(detectados)
@@ -122,11 +115,19 @@ class ArucoDetector(Node):
         # Imprime y publica solo si se ha detectado algún ArUco válido
         if self.text:
             self.get_logger().info(f'Coordenadas -> {self.text}')
-            self.pub.publish(String(data=self.text))
+            self.pub.publish(String(data=self.text))  # <-- CORREGIDO (String en /arucos)
 
-            # Publica cada detección en su tópico correspondiente (/aruco_<id>)
-            for aruco_id, info in self.datos_por_id.items():
-                self.pubs_arucos[aruco_id].publish(String(data=info))
+            # Publica cada detección en su tópico correspondiente (/overhead_camera/aruco_<id>)
+            ahora = self.get_clock().now().to_msg()
+            for aruco_id, (x, y, z) in self.datos_por_id.items():
+                pose_msg = PoseStamped()  # <-- CORREGIDO (PoseStamped en /overhead_camera/aruco_<id>)
+                pose_msg.header.frame_id = 'map'
+                pose_msg.header.stamp = ahora
+                pose_msg.pose.position.x = x
+                pose_msg.pose.position.y = y
+                pose_msg.pose.position.z = z
+                pose_msg.pose.orientation.w = 1.0
+                self.pubs_arucos[aruco_id].publish(pose_msg)
 
 
 def main(args=None):
