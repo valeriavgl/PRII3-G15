@@ -5,10 +5,10 @@ import cv2.aruco as aruco
 import numpy as np
 import rclpy
 from cv_bridge import CvBridge
+from geometry_msgs.msg import PoseStamped
 from rclpy.node import Node
 from rclpy.utilities import remove_ros_args
 from sensor_msgs.msg import Image
-from geometry_msgs.msg import PoseStamped
 from std_msgs.msg import String
 
 CALIB_PATH = "/home/alexa/g15_prii3_ws/camera/calibration/calibracion_camara.yml"
@@ -32,7 +32,7 @@ class ArucoDetector(Node):
         super().__init__('aruco_detector')
         self.bridge = CvBridge()
         self.rectificar = rectificar
-        
+
         # Almacena el texto general y los datos por ID para publicarlos en el timer
         self.text = ""
         self.datos_por_id = {}
@@ -43,14 +43,14 @@ class ArucoDetector(Node):
             [[-1, 1, 0], [1, 1, 0], [1, -1, 0], [-1, -1, 0]], dtype=np.float32
         ) * (MARKER_SIZE / 2.0)
 
-        # Detectores para 4x4 (tablero físico) y 5x5 (simulación)
-        params = aruco.DetectorParameters()
-        self.detectores = [
-            aruco.ArucoDetector(aruco.getPredefinedDictionary(dic), params)
+        # Detectores para 4x4 (tablero físico) y 5x5 (simulación) en OpenCV 4.5.4
+        self.aruco_params = aruco.DetectorParameters_create()
+        self.diccionarios = [
+            aruco.Dictionary_get(dic)
             for dic in (aruco.DICT_4X4_100, aruco.DICT_5X5_100)
         ]
 
-        # Crea un publicador independiente para cada ID válido 
+        # Crea un publicador independiente para cada ID válido
         self.pubs_arucos = {
             aruco_id: self.create_publisher(PoseStamped, f'/overhead_camera/aruco_{aruco_id}', 10)
             for aruco_id in IDS_VALIDOS
@@ -73,8 +73,8 @@ class ArucoDetector(Node):
 
         # Busca marcadores (4x4 y 5x5)
         corners, ids = None, None
-        for det in self.detectores:
-            corners, ids, _ = det.detectMarkers(img_proc)
+        for dic in self.diccionarios:
+            corners, ids, _ = aruco.detectMarkers(img_proc, dic, parameters=self.aruco_params)
             if ids is not None:
                 break
 
@@ -100,11 +100,19 @@ class ArucoDetector(Node):
                 # Formatea el texto con ID y coordenadas en metros
                 info = f"ID:{id_num} (X:{x:.2f}, Y:{y:.2f}, Z:{z:.2f})"
                 detectados.append(info)
-                detectados_id[id_num] = (float(x), float(y), float(z))  # <-- CORREGIDO (guarda números, no texto)
+                detectados_id[id_num] = (float(x), float(y), float(z))
 
                 # Dibuja el ID y las coordenadas encima de la esquina superior izquierda del ArUco
                 pos_texto = (int(corners[i][0][0][0]), int(corners[i][0][0][1]) - 10)
-                cv.putText(img_proc, f"ID:{id_num} X:{x:.2f} Y:{y:.2f} Z:{z:.2f}m", pos_texto, cv.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
+                cv.putText(
+                    img_proc,
+                    f"ID:{id_num} X:{x:.2f} Y:{y:.2f} Z:{z:.2f}m",
+                    pos_texto,
+                    cv.FONT_HERSHEY_SIMPLEX,
+                    0.5,
+                    (0, 255, 0),
+                    2,
+                )
 
         # Guarda los resultados para publicarlos en el timer y envía la imagen procesada
         self.text = " | ".join(detectados)
@@ -115,12 +123,12 @@ class ArucoDetector(Node):
         # Imprime y publica solo si se ha detectado algún ArUco válido
         if self.text:
             self.get_logger().info(f'Coordenadas -> {self.text}')
-            self.pub.publish(String(data=self.text))  
+            self.pub.publish(String(data=self.text))
 
             # Publica cada detección en su tópico correspondiente (/overhead_camera/aruco_<id>)
             ahora = self.get_clock().now().to_msg()
             for aruco_id, (x, y, z) in self.datos_por_id.items():
-                pose_msg = PoseStamped()  
+                pose_msg = PoseStamped()
                 pose_msg.header.frame_id = 'map'
                 pose_msg.header.stamp = ahora
                 pose_msg.pose.position.x = x
