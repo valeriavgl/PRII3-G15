@@ -9,11 +9,12 @@ Proyecto RII 3: Robots Inteligentes
 ---
 
 ## Descripción
-El proyecto consiste en la creación de un paquete en ROS 2 diseñado para que un robot móvil dibuje automáticamente el número "15" en el suelo. 
+El proyecto consiste en la creación de un paquete en ROS 2 diseñado para que un robot móvil dibuje automáticamente el número "15" en el suelo y, en la etapa de navegación autónoma, se desplace por el entorno del laboratorio F1L3 usando Nav2 y marcadores ArUco. 
 
 **Evolución del Proyecto:**
 * **Sprint 1 (2D):** Desarrollo de la cinemática inicial en el simulador ideal `turtlesim`.
 * **Sprint 2 (3D y Físico):** Migración del controlador al simulador Gazebo (modelo TurtleBot3 Waffle) y despliegue en hardware real (JetBot). Se ha integrado un sistema de seguridad (Collision Avoidance) mediante el escáner LiDAR y se ha adaptado la frecuencia de publicación a 10 Hz para garantizar la estabilidad del bus físico del robot.
+* **Sprint 3 (Navegación Autónoma y Visión ArUco):** Integración con Nav2 (`BasicNavigator`), mapa del laboratorio F1L3 (`mapa_f1l3.yaml` / `.pgm`), detección de marcadores ArUco (`DICT_5X5_100`) y máquina de estados para navegar hacia la puerta, leer el ID del marcador y desplazarse a las coordenadas asociadas.
 
 ---
 
@@ -26,6 +27,11 @@ Para ejecutar este proyecto necesitas tener instalado:
 - **Paquetes de ROS adicionales (Sprint 2):** 
   - `ros-humble-gazebo-ros-pkgs`
   - `ros-humble-turtlebot3*` (Paquetes de simulación y descripción del TurtleBot3)
+- **Paquetes de ROS adicionales (Sprint 3):**
+  - `ros-humble-navigation2`
+  - `ros-humble-nav2-bringup`
+  - `ros-humble-turtlebot3-navigation2`
+  - `ros-humble-cv-bridge`
 - **Exportar modelo:** Antes de lanzar, es necesario tener exportado el modelo del robot en la terminal: `export TURTLEBOT3_MODEL=waffle`
 
 ---
@@ -37,72 +43,118 @@ PRII3-G15/
 │───README.md
 │   
 └───src
+    ├───f1l3_gazebo
+    │   ├───arucos_gazebo
+    │   │   ├───aruco_17
+    │   │   ├───aruco_5
+    │   │   └───aruco_6
+    │   ├───f1l3_gazebo
+    │   │   └───__init__.py
+    │   ├───launch
+    │   │   └───f1l3_world.launch.py
+    │   ├───package.xml
+    │   ├───README.md
+    │   ├───resource
+    │   │   └───f1l3_gazebo
+    │   ├───setup.cfg
+    │   ├───setup.py
+    │   └───worlds
+    │       └───f1l3.world
     ├───g15_prii3_move_jetbot
     │   ├───g15_prii3_move_jetbot
-    │   │   ├─── collision_avoidance.py
-    │   │   ├─── draw_number_node.py
-    │   │   ├─── __init__.py
-    │   │   ├─── number_five.py
-    │   │   └─── number_one.py
+    │   │   ├───collision_avoidance.py
+    │   │   ├───draw_number_node.py
+    │   │   ├───__init__.py
+    │   │   ├───number_five.py
+    │   │   └───number_one.py
     │   ├───launch
-    │   │   └─── move_jetbot.launch.py
+    │   │   └───move_jetbot.launch.py
     │   ├───package.xml
     │   ├───resource
-    │   │   └─── g15_prii3_move_jetbot
+    │   │   └───g15_prii3_move_jetbot
     │   ├───rviz
-    │   │   ├─── dibujo.rviz
-    │   │   ├─── lidar_jetbot.rviz
-    │   │   └─── lidar_simulacion.rviz
+    │   │   ├───dibujo.rviz
+    │   │   ├───lidar_jetbot.rviz
+    │   │   └───lidar_simulacion.rviz
     │   ├───setup.cfg
-    │   ├───setup.py
-    │   └───test
-    │       ├─── test_copyright.py
-    │       ├─── test_flake8.py
-    │       └─── test_pep257.py
-    │
+    │   └───setup.py
     ├───g15_prii3_move_turtlebot
     │   ├───g15_prii3_move_turtlebot
-    │   │   ├─── collision_avoidance.py
-    │   │   ├─── draw_number.py
-    │   │   ├─── __init__.py
-    │   │   ├─── number_five.py
-    │   │   └─── number_one.py
+    │   │   ├───collision_avoidance.py
+    │   │   ├───draw_number.py
+    │   │   ├───__init__.py
+    │   │   ├───number_five.py
+    │   │   └───number_one.py
     │   ├───launch
-    │   │   └─── launch.py
+    │   │   └───launch.py
     │   ├───models
-    │   │   └─── cubo.sdf
+    │   │   └───cubo.sdf
     │   ├───package.xml
     │   ├───resource
-    │   │   └─── g15_prii3_move_turtlebot
+    │   │   └───g15_prii3_move_turtlebot
     │   ├───rviz
-    │   │   ├─── dibujo.rviz
-    │   │   ├─── lidar_jetbot.rviz
-    │   │   └─── lidar_simulacion.rviz
+    │   │   ├───dibujo.rviz
+    │   │   ├───lidar_jetbot.rviz
+    │   │   └───lidar_simulacion.rviz
     │   ├───setup.cfg
-    │   ├───setup.py
-    │   └───test
-    │       ├─── test_copyright.py
-    │       ├─── test_flake8.py
-    │       └─── test_pep257.py
-    │
+    │   └───setup.py
+    ├───g15_prii3_nav_jetbot
+    │   ├───g15_prii3_nav_jetbot
+    │   │   ├───arucos
+    │   │   │   ├───detect_arucos_video.py
+    │   │   │   └───__init__.py
+    │   │   ├───__init__.py
+    │   │   └───predefined_nav.py
+    │   ├───package.xml
+    │   ├───resource
+    │   │   └───g15_prii3_nav_jetbot
+    │   ├───setup.cfg
+    │   └───setup.py
+    ├───g15_prii3_nav_turtlebot
+    │   ├───camera
+    │   │   └───calibration
+    │   │       ├───calibracion_camara.yml
+    │   │       ├───calibrate_camera.py
+    │   │       ├───foto_tablero_2.jpg
+    │   │       ├───foto_tablero.jpg
+    │   │       └───rectificar.py
+    │   ├───g15_prii3_nav_turtlebot
+    │   │   ├───aruco_detector.py
+    │   │   ├───aruco_nav_lab.py
+    │   │   ├───arucos
+    │   │   │   ├───detect_arucos_video.py
+    │   │   │   └───__init__.py
+    │   │   ├───autonomous_navigation.py
+    │   │   ├───__init__.py
+    │   │   ├───nav_struct.py
+    │   │   ├───predefined_nav_lab.py
+    │   │   └───predefined_nav.py
+    │   ├───launch
+    │   │   └───launch.py
+    │   ├───maps
+    │   │   ├───mapa_f1l3.pgm
+    │   │   ├───mapa_f1l3.yaml
+    │   │   ├───mapa_lab.pgm
+    │   │   └───mapa_lab.yaml
+    │   ├───package.xml
+    │   ├───resource
+    │   │   └───g15_prii3_nav_turtlebot
+    │   ├───setup.cfg
+    │   └───setup.py
     └───g15_prii3_turtlesim
         ├───g15_prii3_turtlesim
-        │   ├─── comandos.txt
-        │   ├─── __init__.py
-        │   ├─── number_five.py
-        │   ├─── number_one.py
-        │   └─── writer_node.py
+        │   ├───comandos.txt
+        │   ├───__init__.py
+        │   ├───number_five.py
+        │   ├───number_one.py
+        │   └───writer_node.py
         ├───launch
-        │   └─── launch.py
+        │   └───launch.py
         ├───package.xml
         ├───resource
-        │   └─── g15_prii3_turtlesim
+        │   └───g15_prii3_turtlesim
         ├───setup.cfg
-        ├───setup.py
-        └───test
-            ├─── test_copyright.py
-            ├─── test_flake8.py
-            └─── test_pep257.py
+        └───setup.py
 ```
 ---
 
@@ -111,6 +163,9 @@ El proyecto ha sido dividido de manera modular para evitar conflictos de integra
 - `writer_node.py` (Sprint 1) y `draw_number.py` (Sprint 2): Administran la lógica principal de ROS 2 y publican los comandos de velocidad en `cmd_vel`.
 - `number_one.py` y `number_five.py`: Contienen la lógica matemática aislada (cinemática) para los trazos de cada número.
 - `collision_avoidance.py`: Nodo de seguridad basado en el procesamiento de datos del LiDAR.
+- `detect_arucos_video.py` / `aruco_detector.py` (Sprint 3): Detectan marcadores ArUco (`DICT_5X5_100`) desde la cámara y publican la información en el tópico correspondiente.
+- `autonomous_navigation.py` (Sprint 3): Gestiona la navegación con Nav2 (`IR_PUERTA` → `LEER_ARUCO` → `IR_DESTINO`) y enlaza el ID leído con las coordenadas destino configuradas.
+- `predefined_nav.py` (Sprint 3): Script de prueba de navegación directa a coordenadas predefinidas.
 
 ## Arquitectura y Novedades (Sprint 2)
 Para el paso a hardware real y simulación 3D, el proyecto incorpora las siguientes mejoras:
@@ -225,11 +280,22 @@ ros2 service call /delete_entity gazebo_msgs/srv/DeleteEntity "{name: 'cubo'}"
 ```
 *El cubo se eliminará del entorno de Gazebo y el robot reanudará su trazo automáticamente.*
 
-### 6. Cierre y Detención
+### 6. Navegación Autónoma y ArUco en Simulación (Gazebo + Nav2 - Sprint 3)
+Por defecto, el lanzamiento de navegación ejecuta el flujo autónomo (`autonomous_navigation` + detector ArUco) sobre el mapa `mapa_f1l3.yaml`:
+
+```bash
+export TURTLEBOT3_MODEL=waffle
+ros2 launch g15_prii3_nav_turtlebot launch.py
+```
+
+- **Flujo por defecto (`autonomous_navigation`):** Establece la pose inicial, espera a Nav2, navega hacia la puerta del laboratorio, lee el ID del ArUco y, según ese ID, busca las coordenadas destino configuradas en el código para enviar el robot hacia allí con Nav2.
+- **Probar `predefined_nav` en simulación:** Si se desea probar la navegación directa a coordenadas predefinidas en simulación, abre `src/g15_prii3_nav_turtlebot/launch/launch.py`, **comenta** el nodo de `autonomous_navigation` (y su entrada en `LaunchDescription`), **descomenta** el bloque de `predefined_nav` (y su entrada en `LaunchDescription`), recompila con `colcon build --packages-select g15_prii3_nav_turtlebot` y vuelve a ejecutar `ros2 launch g15_prii3_nav_turtlebot launch.py`.
+
+### 7. Cierre y Detención
 Para detener la ejecución de manera segura:
-1. Ve a la terminal donde se están ejecutando los nodos (Terminal 2 en el caso 3D).
-2. Presiona la combinación de teclas: **`Ctrl + C`**
-3. El bloque *Graceful Shutdown* garantizará que el nodo finalice y los motores se detengan completamente de forma limpia. Repite el proceso para cerrar RViz.
+1. Ve a la terminal donde ejecutaste el comando `ros2 launch ...` (en el Sprint 2, la **Terminal 2**).
+2. Presiona **`Ctrl + C`** para detener los nodos y la simulación de forma limpia (el bloque *Graceful Shutdown* detiene los motores antes de cerrar).
+3. En los casos donde hayas abierto ventanas independientes en otra terminal (como **RViz en el Sprint 2**), repite **`Ctrl + C`** en esa terminal para cerrarla.
 
 ---
 

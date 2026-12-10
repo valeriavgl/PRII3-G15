@@ -32,6 +32,8 @@ setup(
             'predefined_navigation = g15_prii3_nav_turtlebot.predefined_nav:main',
             'autonomous_navigation = g15_prii3_nav_turtlebot.autonomous_navigation:main',
             'aruco_detector = g15_prii3_nav_turtlebot.aruco_detector:main',
+            'predefined_nav_lab = g15_prii3_nav_turtlebot.predefined_nav_lab:main',
+            'aruco_nav_lab = g15_prii3_nav_turtlebot.aruco_nav_lab:main',
         ],
     },
 )

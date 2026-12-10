@@ -11,11 +11,7 @@ class Nav2ActionClient(Node):
         # Cliente de acción para enviar objetivos de navegación a Nav2
         self.action_client = ActionClient(self, NavigateToPose, 'navigate_to_pose')
 
-    def crear_posicion(self, x_mm, y_mm, grados=0.0):
-        # Conversión de milímetros a metros 
-        x_m = float(x_mm) / 1000.0
-        y_m = float(y_mm) / 1000.0
-
+    def crear_posicion(self, x, y,grados=0.0):
         # Conversión de grados a radianes para la orientación (yaw)
         yaw = math.radians(grados)
 
@@ -28,8 +24,8 @@ class Nav2ActionClient(Node):
         # Marca de tiempo actual del nodo para sincronizar las transformaciones 
         pose.header.stamp = self.get_clock().now().to_msg()
 
-        pose.pose.position.x = x_m
-        pose.pose.position.y = y_m
+        pose.pose.position.x = float(x)
+        pose.pose.position.y = float(y)
         pose.pose.position.z = 0.0
 
         # Cuaternión para rotación en el eje Z 
@@ -37,14 +33,13 @@ class Nav2ActionClient(Node):
         pose.pose.orientation.y = 0.0
         pose.pose.orientation.z = math.sin(yaw / 2.0)
         pose.pose.orientation.w = math.cos(yaw / 2.0)
-
         return pose
 
-    def send_goal(self, coords_mm, grados=0.0):
+    def send_goal(self, coords, grados=0.0):
         # Se crea el Goal y se le asigna la Pose convertida a metros
         goal_msg = NavigateToPose.Goal()
         # Crea la posición y la asigna al mensaje de objetivo
-        goal_msg.pose = self.crear_posicion(coords_mm[0], coords_mm[1], grados)
+        goal_msg.pose = self.crear_posicion(coords[0], coords[1], grados)
 
         # Mensaje de terminal
         self.get_logger().info(
@@ -62,9 +57,9 @@ class Nav2ActionClient(Node):
         )
         return future
 
-    def navegar_y_esperar(self, coords_mm, grados=0.0):
+    def navegar_y_esperar(self, coords, grados=0.0):
         # Envía el objetivo y bloquea hasta que Nav2 lo acepte y el robot llegue
-        send_future = self.send_goal(coords_mm, grados)
+        send_future = self.send_goal(coords, grados)
         rclpy.spin_until_future_complete(self, send_future)
 
         goal_handle = send_future.result()
