@@ -1,0 +1,54 @@
+# ==========================================
+# ENTORNO Y DOMINIO ROS 2 (G15 / I3L7)
+# ==========================================
+source /opt/ros/jazzy/setup.bash
+source ~/g15_prii3_ws/install/setup.bash
+export ROS_DOMAIN_ID=28
+
+# ==========================================
+# COMPILACION Y PERMISOS DEL PAQUETE
+# ==========================================
+cd ~/g15_prii3_ws
+chmod +x src/g15_prii3_nav_jetbot/g15_prii3_nav_jetbot/*.py
+colcon build --symlink-install
+source install/setup.bash
+
+# ==========================================
+# COMPROBACION DE TOPICS Y ARUCOS (20-23 / 51-59)
+# ==========================================
+ros2 topic list
+ros2 topic echo /overhead_camera/aruco_20
+ros2 topic echo /overhead_camera/aruco_57
+ros2 topic echo /arucos
+
+# ==========================================
+# ARUCO DETECTOR
+# ==========================================
+# Ejecucion basica
+ros2 run g15_prii3_nav_jetbot aruco_detector
+
+# Indicando topic de camara y ArUco del robot (G15 = 57)
+ros2 run g15_prii3_nav_jetbot aruco_detector -c /camera/image_raw -a 57
+
+# Con rectificacion de imagen (-r) para camara real
+ros2 run g15_prii3_nav_jetbot aruco_detector -c /camera/image_raw -r -a 57
+
+# ==========================================
+# PRUEBAS DE GIRO / TELEOP (FASES 1 Y 2)
+# ==========================================
+# Teleop por teclado (remapear cmd_vel al namespace del robot)
+ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -r cmd_vel:=/robot15/cmd_vel
+
+# Giro angular.z = +0.5 durante 2 segundos
+ros2 topic pub --once /robot15/cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.0, y: 0.0, z: 0.0}, angular: {x: 0.0, y: 0.0, z: 0.5}}"
+sleep 2
+ros2 topic pub --once /robot15/cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.0, y: 0.0, z: 0.0}, angular: {x: 0.0, y: 0.0, z: 0.0}}"
+
+# ==========================================
+# NAVEGACION / EJECUCION DE NODO
+# ==========================================
+# Coordenadas predefinidas
+ros2 run g15_prii3_nav_jetbot predefined_lab
+
+# Objetivos desde topics ArUco
+ros2 run g15_prii3_nav_jetbot aruco_nav_lab

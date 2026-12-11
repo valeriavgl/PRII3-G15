@@ -1,0 +1,29 @@
+from setuptools import find_packages, setup
+
+package_name = 'lab_jetbot'
+
+setup(
+    name=package_name,
+    version='0.0.0',
+    packages=find_packages(where='src'),
+    package_dir={'': 'src'},
+    data_files=[
+        ('share/ament_index/resource_index/packages',
+            ['resource/' + package_name]),
+        ('share/' + package_name, ['package.xml']),
+    ],
+    install_requires=['setuptools'],
+    zip_safe=True,
+    maintainer='jetbot',
+    maintainer_email='jetbot@todo.todo',
+    description='Paquete JetBot Eurobot G15',
+    license='Apache-2.0',
+    tests_require=['pytest'],
+    entry_points={
+        'console_scripts': [
+            'aruco_detector = lab_jetbot.aruco_detector:main',
+            'predefined_nav_lab = lab_jetbot.predefined_nav_lab:main',
+            'aruco_nav_lab = lab_jetbot.aruco_nav_lab:main',
+        ],
+    },
+)
