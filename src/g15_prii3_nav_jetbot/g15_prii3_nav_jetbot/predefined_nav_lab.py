@@ -2,13 +2,13 @@ import rclpy
 from g15_prii3_nav_jetbot.nav_struct import Nav2ActionClient
 
 # Coordenadas ArUcos en milímetros 
-arucoAI = (0.6, 1.4)     
-arucoAD = (2.4, 1.4)     
-ArucoBI = (0.6, 0.6)
-ArucoBD = (2.4, 0.6)
+aruco20 = (0.6, 1.4)     
+aruco21 = (2.4, 1.4)     
+aruco22 = (0.6, 0.6)
+aruco23 = (2.4, 0.6)
 centro_tablero = (1.5, 1.0)  # metros
 
-lista_arucos = [arucoAI, arucoAD, ArucoBD, ArucoBI, centro_tablero]
+lista_arucos = [aruco20, aruco21, aruco22, aruco23, centro_tablero]
 
 def main(args=None):
     rclpy.init(args=args)
