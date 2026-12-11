@@ -1,0 +1,78 @@
+import os
+
+from ament_index_python.packages import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.conditions import IfCondition
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch_ros.actions import Node
+from launch_ros.substitutions import FindPackageShare
+
+
+def generate_launch_description():
+    pkg = get_package_share_directory('lab_jetbot')
+    nav2_bringup = get_package_share_directory('nav2_bringup')
+    use_sim_time = LaunchConfiguration('use_sim_time')
+
+    return LaunchDescription([
+        DeclareLaunchArgument('x', default_value='1.5',
+                              description='Pose inicial X en el tablero (m)'),
+        DeclareLaunchArgument('y', default_value='1.0',
+                              description='Pose inicial Y en el tablero (m)'),
+        DeclareLaunchArgument('yaw', default_value='0.0',
+                              description='Orientacion inicial Yaw (rad)'),
+        DeclareLaunchArgument('map', default_value=os.path.join(pkg, 'maps', 'eurobot.yaml'),
+                              description='Mapa del tablero Eurobot'),
+        DeclareLaunchArgument('params_file',
+                              default_value=os.path.join(pkg, 'config', 'nav2_odom_params.yaml'),
+                              description='Parametros de Nav2'),
+        DeclareLaunchArgument('bringup', default_value='true',
+                              description='Arrancar driver fisico del JetBot y EKF'),
+        DeclareLaunchArgument('autostart', default_value='true',
+                              description='Activar nodos de Nav2 automaticamente'),
+        DeclareLaunchArgument('use_sim_time', default_value='false'),
+
+        # Driver fisico del JetBot, EKF (/odom) y sensores
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(
+                PathJoinSubstitution([FindPackageShare('jetbot_pro_ros2'), 'launch', 'jetbot.py'])),
+            condition=IfCondition(LaunchConfiguration('bringup')),
+        ),
+
+        # Servidor del mapa (/map)
+        Node(
+            package='nav2_map_server', executable='map_server', name='map_server',
+            output='screen',
+            parameters=[{'yaml_filename': LaunchConfiguration('map'),
+                         'use_sim_time': use_sim_time}],
+        ),
+        Node(
+            package='nav2_lifecycle_manager', executable='lifecycle_manager',
+            name='lifecycle_manager_map', output='screen',
+            parameters=[{'use_sim_time': use_sim_time,
+                         'autostart': LaunchConfiguration('autostart'),
+                         'node_names': ['map_server']}],
+        ),
+
+        # Transformada fija map -> odom en la posicion inicial del robot
+        Node(
+            package='tf2_ros', executable='static_transform_publisher',
+            name='map_to_odom', output='screen',
+            arguments=['--x', LaunchConfiguration('x'), '--y', LaunchConfiguration('y'),
+                       '--yaw', LaunchConfiguration('yaw'),
+                       '--frame-id', 'map', '--child-frame-id', 'odom'],
+            parameters=[{'use_sim_time': use_sim_time}],
+        ),
+
+        # Navegacion Nav2
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(
+                os.path.join(nav2_bringup, 'launch', 'navigation_launch.py')),
+            launch_arguments={
+                'use_sim_time': use_sim_time,
+                'params_file': LaunchConfiguration('params_file'),
+                'autostart': LaunchConfiguration('autostart'),
+            }.items(),
+        ),
+    ])
