@@ -2,7 +2,8 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription
+from launch.actions import (DeclareLaunchArgument, GroupAction, IncludeLaunchDescription,
+                            TimerAction)
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
@@ -11,6 +12,8 @@ from launch_ros.actions import Node, PushRosNamespace
 # Todo el robot dentro del namespace del grupo: /robot15/cmd_vel, /robot15/tf,
 # /robot15/navigate_to_pose...
 NAMESPACE = 'robot15'
+# Segundos que se espera a que Nav2 esté activo antes de lanzar predefined_nav_lab
+ESPERA_NAV2 = 15.0
 
 
 def generate_launch_description():
@@ -35,10 +38,13 @@ def generate_launch_description():
         DeclareLaunchArgument('autostart', default_value='true',
                               description='Activar nodos de Nav2 automaticamente'),
         DeclareLaunchArgument('use_sim_time', default_value='false'),
+        DeclareLaunchArgument('predefined', default_value='true',
+                              description='Lanzar predefined_nav_lab (PBI 4.2)'),
 
         # Driver fisico del JetBot, EKF (/robot15/odom) y TF fijas, ya con namespace
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(os.path.join(pkg, 'launch', 'jetbot15.launch.py')),
+            launch_arguments={'aruco_nav': 'false'}.items(),   # aquí no: es el PBI 4.3
             condition=IfCondition(LaunchConfiguration('bringup')),
         ),
 
@@ -82,5 +88,16 @@ def generate_launch_description():
                     'autostart': LaunchConfiguration('autostart'),
                 }.items(),
             ),
+
+            # PBI 4.2: recorrido por odometría, cuando Nav2 ya está activo
+            TimerAction(
+                period=ESPERA_NAV2,
+                actions=[Node(
+                    package='lab_jetbot', executable='predefined_nav_lab',
+                    name='predefined_nav_lab', output='screen',
+                )],
+                condition=IfCondition(LaunchConfiguration('predefined')),
+            ),
         ]),
     ])
+

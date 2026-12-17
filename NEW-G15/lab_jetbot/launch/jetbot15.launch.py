@@ -5,14 +5,19 @@ pero con todos los topics bajo /robot15 para no interferir con otros robots:
 /robot15/cmd_vel, /robot15/odom, /robot15/tf...
 No se lanzan la cámara del robot ni el lidar: no se usan en el PBI 4.
 
+PBI 4.3 (driver + navegación guiada por visión):
     ros2 launch lab_jetbot jetbot15.launch.py
+Solo el driver (lo usa nav2_odom.launch.py):
+    ros2 launch lab_jetbot jetbot15.launch.py aruco_nav:=false
 """
 import os
 
 import yaml
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import GroupAction
+from launch.actions import DeclareLaunchArgument, GroupAction
+from launch.conditions import IfCondition
+from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node, PushRosNamespace
 
 NAMESPACE = 'robot15'
@@ -44,8 +49,18 @@ def tf_fija(nombre, z, padre, hijo):
 
 
 def generate_launch_description():
-    return LaunchDescription([GroupAction([
+    return LaunchDescription([
+      DeclareLaunchArgument('aruco_nav', default_value='true',
+                            description='Lanzar aruco_nav_lab (PBI 4.3)'),
+      GroupAction([
         PushRosNamespace(NAMESPACE),
+
+        # PBI 4.3: navegación guiada por la cámara cenital (publica /robot15/cmd_vel)
+        Node(
+            package='lab_jetbot', executable='aruco_nav_lab', name='aruco_nav_lab',
+            output='screen',
+            condition=IfCondition(LaunchConfiguration('aruco_nav')),
+        ),
 
         Node(
             package='jetbot_pro_ros2', executable='jetbot', name='jetbot',
