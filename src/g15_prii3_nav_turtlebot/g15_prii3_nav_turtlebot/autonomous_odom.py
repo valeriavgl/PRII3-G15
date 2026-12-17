@@ -1,7 +1,7 @@
 import rclpy
 from g15_prii3_nav_turtlebot.nav_struct import Nav2ActionClient
-
-# Coordenadas ArUcos en milímetros 
+#sprint 4
+# Coordenadas ArUcos en metros
 arucoAI = (0.6, 1.4)     
 arucoAD = (2.4, 1.4)     
 ArucoBI = (0.6, 0.6)

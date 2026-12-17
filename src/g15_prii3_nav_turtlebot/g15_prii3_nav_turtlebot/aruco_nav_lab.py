@@ -5,7 +5,7 @@ from g15_prii3_nav_turtlebot.nav_struct import Nav2ActionClient
 IDS_VALIDOS = [20, 21, 22, 23] 
 CENTRO_TABLERO = (1.5, 1.0) 
 
-
+#sprint 4
 def main(args=None):
     rclpy.init(args=args)
     
@@ -37,7 +37,7 @@ def main(args=None):
 
     # Recorre los 4 ArUcos recibidos en orden usando la clase general
     for aruco_id in IDS_VALIDOS:
-        nav_client.navegar_y_esperar(coordenadas_arucos[aruco_id], grados=0.0)
+        nav_client.navegar_y_esperar(coordenadas_arucos[aruco_id], grados=0.0, aruco_id=aruco_id)
 
     # Devuelve el robot al centro del tablero al finalizar (PBI 4.3)
     nav_client.navegar_y_esperar(CENTRO_TABLERO, grados=0.0)

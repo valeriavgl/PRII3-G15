@@ -10,6 +10,7 @@ class Nav2ActionClient(Node):
         super().__init__(nombre_nodo)
         # Cliente de acción para enviar objetivos de navegación a Nav2
         self.action_client = ActionClient(self, NavigateToPose, 'navigate_to_pose')
+        self.objetivo_actual = None
 
     def crear_posicion(self, x, y,grados=0.0):
         # Conversión de grados a radianes para la orientación (yaw)
@@ -18,7 +19,7 @@ class Nav2ActionClient(Node):
         # Inicia la orientación y coordenadas en formato para ROS 2
         pose = PoseStamped()
         
-        # Sistema de referencia X,Y en ROS
+        # Sistema de referencia X,Y en ROSpor eso
         pose.header.frame_id = 'map'
         
         # Marca de tiempo actual del nodo para sincronizar las transformaciones 
@@ -35,7 +36,8 @@ class Nav2ActionClient(Node):
         pose.pose.orientation.w = math.cos(yaw / 2.0)
         return pose
 
-    def send_goal(self, coords, grados=0.0):
+    def send_goal(self, coords, grados=0.0, aruco_id=None):
+        self.objetivo_actual = aruco_id
         # Se crea el Goal y se le asigna la Pose convertida a metros
         goal_msg = NavigateToPose.Goal()
         # Crea la posición y la asigna al mensaje de objetivo
@@ -57,9 +59,9 @@ class Nav2ActionClient(Node):
         )
         return future
 
-    def navegar_y_esperar(self, coords, grados=0.0):
+    def navegar_y_esperar(self, coords, grados=0.0, aruco_id=None):
         # Envía el objetivo y bloquea hasta que Nav2 lo acepte y el robot llegue
-        send_future = self.send_goal(coords, grados)
+        send_future = self.send_goal(coords, grados, aruco_id)
         rclpy.spin_until_future_complete(self, send_future)
 
         goal_handle = send_future.result()
@@ -74,4 +76,8 @@ class Nav2ActionClient(Node):
     def feedback_callback(self, feedback_msg):
         # Callback para recibir el progreso de la navegación
         feedback = feedback_msg.feedback
-        self.get_logger().info(f'Distancia restante: {feedback.distance_remaining:.2f} m')
+        etiqueta = f' [ArUco {self.objetivo_actual}]' if self.objetivo_actual is not None else ''
+        self.get_logger().info(
+            f'{etiqueta} Distancia restante: {feedback.distance_remaining:.2f} m',
+            throttle_duration_sec=0.5
+        )
