@@ -15,8 +15,9 @@ def main(args=None):
     rclpy.init(args=args)
     
     # Instancia el cliente general
+    # PBI 4.2: solo mapa + odometría. La pose inicial (centro) la fija nav2_odom.launch.py
+    # con la TF estática map -> odom, por eso no se usa la cámara cenital.
     nav_client = Nav2ActionClient('cliente_arucos_fijos')
-    nav_client.fijar_pose_inicial_desde_camara(id_robot=57)
 
     try:
         # Recorre los 4 ArUcos usando el método de la clase general
