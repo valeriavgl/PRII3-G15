@@ -1,7 +1,11 @@
 import rclpy
 from lab_jetbot.nav_struct import Nav2ActionClient
 
+<<<<<<< HEAD
 # Coordenadas ArUcos en metros
+=======
+# Coordenadas ArUcos en milímetros 
+>>>>>>> 70ade7dca960e2fbb0133d9c795c65768342d2c7
 aruco20 = (0.6, 1.4)     
 aruco21 = (2.4, 1.4)     
 aruco22 = (0.6, 0.6)
@@ -9,7 +13,10 @@ aruco23 = (2.4, 0.6)
 centro_tablero = (1.5, 1.0)  # metros
 
 lista_arucos = [aruco20, aruco21, aruco22, aruco23, centro_tablero]
+<<<<<<< HEAD
 
+=======
+>>>>>>> 70ade7dca960e2fbb0133d9c795c65768342d2c7
 
 def main(args=None):
     rclpy.init(args=args)
