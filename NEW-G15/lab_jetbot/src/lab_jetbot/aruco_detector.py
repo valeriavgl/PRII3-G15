@@ -31,6 +31,8 @@ class ArucoDetector(Node):
         self.dist_coeffs = fs.getNode("distCoeffs").mat() if fs.isOpened() else None
         if fs.isOpened():
             fs.release()
+        else:
+            self.get_logger().warn(f'Sin calibración en {CALIB_PATH}: se publican píxeles (u, v), no metros')
 
         self.obj_points = np.array(
             [[-1, 1, 0], [1, 1, 0], [1, -1, 0], [-1, -1, 0]], dtype=np.float32

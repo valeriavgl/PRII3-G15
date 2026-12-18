@@ -13,10 +13,8 @@ lista_arucos = [aruco20, aruco21, aruco22, aruco23, centro_tablero]
 
 def main(args=None):
     rclpy.init(args=args)
-    
-    # Instancia el cliente general
+
     nav_client = Nav2ActionClient('cliente_arucos_fijos')
-    nav_client.fijar_pose_inicial_desde_camara(id_robot=57)
 
     try:
         # Recorre los 4 ArUcos usando el método de la clase general
