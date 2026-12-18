@@ -1,11 +1,11 @@
 <?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
-  <name>lab_jetbot</name>
+  <name>g15_prii3_sprint4</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
-  <maintainer email="pamuobe@upv.es">jetbot</maintainer>
-  <license>TODO: License declaration</license>
+  <description>Sprint 4 G15: ArUco, navegación por odometría (Nav2) y por visión (visual servoing), en simulación y en el JetBot</description>
+  <maintainer email="g15@todo.todo">G15</maintainer>
+  <license>Apache-2.0</license>
 
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>

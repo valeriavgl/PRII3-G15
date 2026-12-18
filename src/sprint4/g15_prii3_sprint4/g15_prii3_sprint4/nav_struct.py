@@ -11,7 +11,7 @@ from std_msgs.msg import String
 
 
 class Nav2ActionClient(Node):
-    def __init__(self, nombre_nodo='nav2_action_client', action_name='/robot15/navigate_to_pose'):
+    def __init__(self, nombre_nodo='nav2_action_client', action_name='navigate_to_pose'):
         super().__init__(nombre_nodo)
         self.action_client = ActionClient(self, NavigateToPose, action_name)
         self.pub_initialpose = self.create_publisher(PoseWithCovarianceStamped, '/initialpose', 10)

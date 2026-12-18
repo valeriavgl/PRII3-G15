@@ -3,6 +3,7 @@ import rclpy
 from rclpy.node import Node
 from rclpy.action import ActionClient
 from nav2_msgs.action import NavigateToPose
+from action_msgs.msg import GoalStatus
 from geometry_msgs.msg import PoseStamped
 
 class Nav2ActionClient(Node):
@@ -71,7 +72,13 @@ class Nav2ActionClient(Node):
 
         result_future = goal_handle.get_result_async()
         rclpy.spin_until_future_complete(self, result_future)
-        return True
+
+        status = result_future.result().status
+        if status == GoalStatus.STATUS_SUCCEEDED:
+            self.get_logger().info('Objetivo alcanzado')
+            return True
+        self.get_logger().error(f'Fallo al alcanzar el objetivo (estado: {status})')
+        return False
 
     def feedback_callback(self, feedback_msg):
         # Callback para recibir el progreso de la navegación

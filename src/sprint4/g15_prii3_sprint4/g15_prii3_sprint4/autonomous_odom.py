@@ -1,5 +1,5 @@
 import rclpy
-from lab_jetbot.nav_struct import Nav2ActionClient
+from g15_prii3_sprint4.nav_struct import Nav2ActionClient
 
 # Coordenadas ArUcos en metros
 aruco20 = (0.6, 1.4)     

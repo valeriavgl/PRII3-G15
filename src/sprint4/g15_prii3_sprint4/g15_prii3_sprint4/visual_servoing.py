@@ -26,7 +26,12 @@ class VisualServo(Node):
         super().__init__('visual_servo')
         self.bridge = CvBridge()
         self.dic = aruco.getPredefinedDictionary(aruco.DICT_4X4_100)
-        self.params = aruco.DetectorParameters_create()
+        if hasattr(aruco, 'ArucoDetector'):          # OpenCV 4.7 o superior (PC y robot)
+            detector = aruco.ArucoDetector(self.dic, aruco.DetectorParameters())
+            self.detectar = detector.detectMarkers
+        else:                                        # OpenCV 4.5 (Ubuntu 22.04)
+            params = aruco.DetectorParameters_create()
+            self.detectar = lambda img: aruco.detectMarkers(img, self.dic, parameters=params)
         self.obs = {}                        # id -> (cx, cy, yaw, instante)
         self.home = None                     # píxel de partida = centro del tablero
         self.ruta = OBJETIVOS + ['centro']
@@ -38,7 +43,7 @@ class VisualServo(Node):
 
     def cb_img(self, msg):
         img = self.bridge.imgmsg_to_cv2(msg, 'bgr8')
-        corners, ids, _ = aruco.detectMarkers(img, self.dic, parameters=self.params)
+        corners, ids, _ = self.detectar(img)
         ahora = time.monotonic()
 
         for c, marker_id in zip(corners, ids.flatten() if ids is not None else []):
