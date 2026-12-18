@@ -1,76 +1,107 @@
 import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, TimerAction
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
 
-
 def generate_launch_description():
-    modo_arg = DeclareLaunchArgument(
-        'modo',
-        default_value='autonomous_odom',
-        description='Modo de navegacion: autonomous_odom o visual_servoing',
-    )
     modo = LaunchConfiguration('modo')
 
-    pkg_nav = get_package_share_directory('g15_prii3_nav_turtlebot')
-    pkg_eurobot_gazebo = get_package_share_directory('eurobot_gazebo')
+    pkg_eurobot = get_package_share_directory('eurobot_gazebo')
+    gazebo_launch = os.path.join(pkg_eurobot, 'launch', 'eurobot_world.launch.py')
+    nav_launch = os.path.join(pkg_eurobot, 'launch', 'navigation.launch.py')
+    map_file = os.path.join(pkg_eurobot, 'maps', 'eurobot.yaml')
+    params_file = os.path.join(pkg_eurobot, 'config', 'nav2_params.yaml')
 
-    gazebo_launch = os.path.join(pkg_eurobot_gazebo, 'launch', 'eurobot_world.launch.py')
-    nav_launch = os.path.join(pkg_eurobot_gazebo, 'launch', 'navigation.launch.py')
-    map_file = os.path.join(pkg_nav, 'maps', 'eurobot.yaml')
+    modo_es_odom = IfCondition(PythonExpression(["'", modo, "' == 'autonomous_odom'"]))
+    modo_es_visual = IfCondition(PythonExpression(["'", modo, "' == 'visual_servoing'"]))
 
-    # Siempre se abre gazebo, pero la navegación y los nodos dependen del modo seleccionado
-    gazebo = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(gazebo_launch)
+    # --- MODO autonomous_odom: Gazebo normal -> RViz/Nav2 -> autonomous_odom ---
+    gazebo_odom = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(gazebo_launch),
+        condition=modo_es_odom,
     )
 
-    # Solo en autonomous_odom: navegacion/RViz (navigation.launch.py) y autonomous_odom
-    nav_cmd = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(nav_launch),
-        condition=IfCondition(PythonExpression(["'", modo, "' == 'autonomous_odom'"])),
-        launch_arguments={
-            'use_sim_time': 'True',
-            'map': map_file,
-        }.items(),
+    nav_cmd = TimerAction(
+        period=6.0,
+        actions=[
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(nav_launch),
+                condition=modo_es_odom,
+                launch_arguments={
+                    'use_sim_time': 'true',
+                    'map': map_file,
+                    'params_file': params_file,
+                    'localization': 'true',
+                    'rviz': 'true',
+                }.items(),
+            )
+        ],
     )
 
-    autonomous_odom_node = Node(
-        package='g15_prii3_nav_turtlebot',
-        executable='autonomous_odom',
-        name='autonomous_odom',
-        output='screen',
-        parameters=[{'use_sim_time': True}],
-        condition=IfCondition(PythonExpression(["'", modo, "' == 'autonomous_odom'"])),
+    autonomous_odom_node = TimerAction(
+        period=16.0,
+        actions=[
+            Node(
+                package='g15_prii3_nav_turtlebot',
+                executable='autonomous_odom',
+                name='autonomous_odom',
+                output='screen',
+                parameters=[{'use_sim_time': True}],
+                condition=modo_es_odom,
+            )
+        ],
     )
 
-    # Solo en visual_servoing: aruco_detector y visual_servoing
-    aruco_node = Node(
-        package='g15_prii3_nav_turtlebot',
-        executable='aruco_detector',
-        name='aruco_detector',
-        output='screen',
-        parameters=[{'use_sim_time': True}],
-        condition=IfCondition(PythonExpression(["'", modo, "' == 'visual_servoing'"])),
+    # --- MODO visual_servoing: Gazebo (aruco:=57) -> aruco_detector -> visual_servoing ---
+    gazebo_visual = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(gazebo_launch),
+        condition=modo_es_visual,
+        launch_arguments={'aruco': '57'}.items(),
     )
 
-    visual_servoing_node = Node(
-        package='g15_prii3_nav_turtlebot',
-        executable='visual_servoing',
-        name='visual_servoing',
-        output='screen',
-        parameters=[{'use_sim_time': True}],
-        condition=IfCondition(PythonExpression(["'", modo, "' == 'visual_servoing'"])),
+    aruco_node = TimerAction(
+        period=4.0,
+        actions=[
+            Node(
+                package='g15_prii3_nav_turtlebot',
+                executable='aruco_detector',
+                name='aruco_detector',
+                output='screen',
+                arguments=['-c', '/overhead_camera/image_raw'],
+                parameters=[{'use_sim_time': True}],
+                condition=modo_es_visual,
+            )
+        ],
+    )
+
+    visual_servoing_node = TimerAction(
+        period=10.0,
+        actions=[
+            Node(
+                package='g15_prii3_nav_turtlebot',
+                executable='visual_servoing',
+                name='visual_servoing',
+                output='screen',
+                parameters=[{'use_sim_time': True}],
+                condition=modo_es_visual,
+            )
+        ],
     )
 
     return LaunchDescription([
-        modo_arg,
-        gazebo,
+        DeclareLaunchArgument(
+            'modo',
+            default_value='autonomous_odom',
+            description='Modo: autonomous_odom o visual_servoing',
+        ),
+        gazebo_odom,
         nav_cmd,
         autonomous_odom_node,
+        gazebo_visual,
         aruco_node,
         visual_servoing_node,
     ])
