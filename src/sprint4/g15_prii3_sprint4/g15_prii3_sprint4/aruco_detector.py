@@ -1,18 +1,22 @@
 import argparse
 import json
 import math
+import os
 import sys
 import cv2 as cv
 import cv2.aruco as aruco
 import numpy as np
 import rclpy
+from ament_index_python.packages import get_package_share_directory
 from cv_bridge import CvBridge
 from rclpy.node import Node
 from rclpy.utilities import remove_ros_args
 from sensor_msgs.msg import Image
 from std_msgs.msg import String
 
-CALIB_PATH = "/home/jetbot/NEW-G15/lab_jetbot/calibracion_camara.yml"
+# Calibración instalada con el paquete (config/calibracion_camara.yml): vale en cualquier PC
+CALIB_PATH = os.path.join(get_package_share_directory('g15_prii3_sprint4'),
+                          'config', 'calibracion_camara.yml')
 MARKER_SIZE = 0.1
 IDS_VALIDOS = [20, 21, 22, 23, 51, 52, 53, 54, 55, 56, 57, 58, 59]
 
