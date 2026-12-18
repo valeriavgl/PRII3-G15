@@ -28,9 +28,9 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            'aruco_detector = g15_prii3_nav_jetbot.aruco_detector:main',
             'predefined_nav_lab = g15_prii3_nav_jetbot.predefined_nav_lab:main',
             'aruco_nav_lab = g15_prii3_nav_jetbot.aruco_nav_lab:main',
-            'aruco_detector = g15_prii3_nav_jetbot.aruco_detector:main',
         ],
     },
 )

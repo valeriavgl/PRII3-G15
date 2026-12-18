@@ -12,7 +12,7 @@ from rclpy.utilities import remove_ros_args
 from sensor_msgs.msg import Image
 from std_msgs.msg import String
 
-CALIB_PATH = "/home/alexa/g15_prii3_ws/camera/calibration/calibracion_camara.yml"
+CALIB_PATH = "/home/jetbot/NEW-G15/lab_jetbot/calibracion_camara.yml"
 MARKER_SIZE = 0.1
 IDS_VALIDOS = [20, 21, 22, 23, 51, 52, 53, 54, 55, 56, 57, 58, 59]
 
@@ -31,6 +31,8 @@ class ArucoDetector(Node):
         self.dist_coeffs = fs.getNode("distCoeffs").mat() if fs.isOpened() else None
         if fs.isOpened():
             fs.release()
+        else:
+            self.get_logger().warn(f'Sin calibración en {CALIB_PATH}: se publican píxeles (u, v), no metros')
 
         self.obj_points = np.array(
             [[-1, 1, 0], [1, 1, 0], [1, -1, 0], [-1, -1, 0]], dtype=np.float32

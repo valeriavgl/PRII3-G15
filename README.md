@@ -9,12 +9,13 @@ Proyecto RII 3: Robots Inteligentes
 ---
 
 ## Descripción
-El proyecto consiste en la creación de un paquete en ROS 2 diseñado para que un robot móvil dibuje automáticamente el número "15" en el suelo y, en la etapa de navegación autónoma, se desplace por el entorno del laboratorio F1L3 usando Nav2 y marcadores ArUco. 
+El proyecto consiste en la creación de un paquete en ROS 2 diseñado para que un robot móvil dibuje automáticamente el número "15" en el suelo y, en la etapa de navegación autónoma, se desplace por el entorno del laboratorio F1L3 y por el tablero Eurobot usando Nav2, odometría y marcadores ArUco.
 
 **Evolución del Proyecto:**
 * **Sprint 1 (2D):** Desarrollo de la cinemática inicial en el simulador ideal `turtlesim`.
 * **Sprint 2 (3D y Físico):** Migración del controlador al simulador Gazebo (modelo TurtleBot3 Waffle) y despliegue en hardware real (JetBot). Se ha integrado un sistema de seguridad (Collision Avoidance) mediante el escáner LiDAR y se ha adaptado la frecuencia de publicación a 10 Hz para garantizar la estabilidad del bus físico del robot.
 * **Sprint 3 (Navegación Autónoma y Visión ArUco):** Integración con Nav2 (`BasicNavigator`), mapa del laboratorio F1L3 (`mapa_f1l3.yaml` / `.pgm`), detección de marcadores ArUco (`DICT_5X5_100`) y máquina de estados para navegar hacia la puerta, leer el ID del marcador y desplazarse a las coordenadas asociadas.
+* **Sprint 4 (Eurobot, Cámara Cenital, Odometría y Visual Servoing):** Migración al entorno de simulación `eurobot_gazebo` (tablero de 3×2 m con vallas bajas donde AMCL no se usa por el haz del LiDAR, manteniendo TF `map -> odom` fija), detección y seguimiento de marcadores ArUco en tiempo real mediante **cámara cenital** (`/overhead_camera/image_raw`, diccionario `DICT_4X4_100`, marcadores 20–23 en tablero y rango 51–59 para robots —ID `57` asignado al grupo— publicando en `/overhead_camera/aruco_ID`), navegación guiada por odometría (`autonomous_odom`), navegación guiada por visión (`visual_servoing`) y lanzamiento unificado desde `sprint4.launch.py`.
 
 ---
 
@@ -32,7 +33,7 @@ Para ejecutar este proyecto necesitas tener instalado:
   - `ros-humble-nav2-bringup`
   - `ros-humble-turtlebot3-navigation2`
   - `ros-humble-cv-bridge`
-- **Exportar modelo:** Antes de lanzar, es necesario tener exportado el modelo del robot en la terminal: `export TURTLEBOT3_MODEL=waffle`
+- **Exportar modelo:** Antes de lanzar (en los sprints que aplique), es necesario tener exportado el modelo del robot en la terminal: `export TURTLEBOT3_MODEL=waffle`
 
 ---
 
@@ -40,121 +41,148 @@ Para ejecutar este proyecto necesitas tener instalado:
 
 ```text
 PRII3-G15/
-│───README.md
-│   
-└───src
-    ├───f1l3_gazebo
-    │   ├───arucos_gazebo
-    │   │   ├───aruco_17
-    │   │   ├───aruco_5
-    │   │   └───aruco_6
-    │   ├───f1l3_gazebo
-    │   │   └───__init__.py
-    │   ├───launch
-    │   │   └───f1l3_world.launch.py
-    │   ├───package.xml
-    │   ├───README.md
-    │   ├───resource
-    │   │   └───f1l3_gazebo
-    │   ├───setup.cfg
-    │   ├───setup.py
-    │   └───worlds
-    │       └───f1l3.world
-    ├───g15_prii3_move_jetbot
-    │   ├───g15_prii3_move_jetbot
-    │   │   ├───collision_avoidance.py
-    │   │   ├───draw_number_node.py
-    │   │   ├───__init__.py
-    │   │   ├───number_five.py
-    │   │   └───number_one.py
-    │   ├───launch
-    │   │   └───move_jetbot.launch.py
-    │   ├───package.xml
-    │   ├───resource
-    │   │   └───g15_prii3_move_jetbot
-    │   ├───rviz
-    │   │   ├───dibujo.rviz
-    │   │   ├───lidar_jetbot.rviz
-    │   │   └───lidar_simulacion.rviz
-    │   ├───setup.cfg
-    │   └───setup.py
-    ├───g15_prii3_move_turtlebot
-    │   ├───g15_prii3_move_turtlebot
-    │   │   ├───collision_avoidance.py
-    │   │   ├───draw_number.py
-    │   │   ├───__init__.py
-    │   │   ├───number_five.py
-    │   │   └───number_one.py
-    │   ├───launch
-    │   │   └───launch.py
-    │   ├───models
-    │   │   └───cubo.sdf
-    │   ├───package.xml
-    │   ├───resource
-    │   │   └───g15_prii3_move_turtlebot
-    │   ├───rviz
-    │   │   ├───dibujo.rviz
-    │   │   ├───lidar_jetbot.rviz
-    │   │   └───lidar_simulacion.rviz
-    │   ├───setup.cfg
-    │   └───setup.py
-    ├───g15_prii3_nav_jetbot
-    │   ├───g15_prii3_nav_jetbot
-    │   │   ├───arucos
-    │   │   │   ├───detect_arucos_video.py
-    │   │   │   └───__init__.py
-    │   │   ├───__init__.py
-    │   │   └───predefined_nav.py
-    │   ├───package.xml
-    │   ├───resource
-    │   │   └───g15_prii3_nav_jetbot
-    │   ├───setup.cfg
-    │   └───setup.py
-    ├───g15_prii3_nav_turtlebot
-    │   ├───camera
-    │   │   └───calibration
-    │   │       ├───calibracion_camara.yml
-    │   │       ├───calibrate_camera.py
-    │   │       ├───foto_tablero_2.jpg
-    │   │       ├───foto_tablero.jpg
-    │   │       └───rectificar.py
-    │   ├───g15_prii3_nav_turtlebot
-    │   │   ├───aruco_detector.py
-    │   │   ├───aruco_nav_lab.py
-    │   │   ├───arucos
-    │   │   │   ├───detect_arucos_video.py
-    │   │   │   └───__init__.py
-    │   │   ├───autonomous_navigation.py
-    │   │   ├───__init__.py
-    │   │   ├───nav_struct.py
-    │   │   ├───predefined_nav_lab.py
-    │   │   └───predefined_nav.py
-    │   ├───launch
-    │   │   └───launch.py
-    │   ├───maps
-    │   │   ├───mapa_f1l3.pgm
-    │   │   ├───mapa_f1l3.yaml
-    │   │   ├───mapa_lab.pgm
-    │   │   └───mapa_lab.yaml
-    │   ├───package.xml
-    │   ├───resource
-    │   │   └───g15_prii3_nav_turtlebot
-    │   ├───setup.cfg
-    │   └───setup.py
-    └───g15_prii3_turtlesim
-        ├───g15_prii3_turtlesim
-        │   ├───comandos.txt
-        │   ├───__init__.py
-        │   ├───number_five.py
-        │   ├───number_one.py
-        │   └───writer_node.py
-        ├───launch
-        │   └───launch.py
-        ├───package.xml
-        ├───resource
-        │   └───g15_prii3_turtlesim
-        ├───setup.cfg
-        └───setup.py
+├── README.md
+└── src/
+    ├── eurobot_gazebo-1/
+    │   └── eurobot_gazebo/
+    │       ├── config/
+    │       │   └── nav2_params.yaml
+    │       ├── eurobot_gazebo/
+    │       │   └── __init__.py
+    │       ├── launch/
+    │       │   ├── eurobot_world.launch.py
+    │       │   └── navigation.launch.py
+    │       ├── maps/
+    │       │   ├── eurobot.pgm
+    │       │   └── eurobot.yaml
+    │       ├── package.xml
+    │       ├── resource/
+    │       │   └── eurobot_gazebo
+    │       ├── setup.cfg
+    │       ├── setup.py
+    │       ├── tools/
+    │       │   └── generate_aruco_models.py
+    │       └── worlds/
+    │           ├── eurobot.world
+    │           └── models/
+    │               ├── aruco_3/
+    │               ├── aruco_8/
+    │               ├── aruco_51/ ... aruco_59/  (ID 57 asignado al grupo)
+    │               ├── eurobot_ground/
+    │               ├── turtlebot3_waffle_aruco/
+    │               └── valla/
+    ├── f1l3_gazebo/
+    │   └── README.md
+    ├── g15_prii3_move_jetbot/
+    │   ├── g15_prii3_move_jetbot/
+    │   │   ├── collision_avoidance.py
+    │   │   ├── draw_number_node.py
+    │   │   ├── __init__.py
+    │   │   ├── number_five.py
+    │   │   └── number_one.py
+    │   ├── launch/
+    │   │   └── move_jetbot.launch.py
+    │   ├── package.xml
+    │   ├── resource/
+    │   │   └── g15_prii3_move_jetbot
+    │   ├── rviz/
+    │   │   ├── dibujo.rviz
+    │   │   ├── lidar_jetbot.rviz
+    │   │   └── lidar_simulacion.rviz
+    │   ├── setup.cfg
+    │   └── setup.py
+    ├── g15_prii3_move_turtlebot/
+    │   ├── g15_prii3_move_turtlebot/
+    │   │   ├── collision_avoidance.py
+    │   │   ├── draw_number.py
+    │   │   ├── __init__.py
+    │   │   ├── number_five.py
+    │   │   └── number_one.py
+    │   ├── launch/
+    │   │   └── launch.py
+    │   ├── models/
+    │   │   └── cubo.sdf
+    │   ├── package.xml
+    │   ├── resource/
+    │   │   └── g15_prii3_move_turtlebot
+    │   ├── rviz/
+    │   │   ├── dibujo.rviz
+    │   │   ├── lidar_jetbot.rviz
+    │   │   └── lidar_simulacion.rviz
+    │   ├── setup.cfg
+    │   └── setup.py
+    ├── g15_prii3_nav_jetbot/
+    │   ├── config/
+    │   │   ├── nav2_casa_params.yaml
+    │   │   └── nav2_odom_params.yaml
+    │   ├── g15_prii3_nav_jetbot/
+    │   │   ├── aruco_detector.py
+    │   │   ├── aruco_nav_lab.py
+    │   │   ├── arucos/
+    │   │   │   ├── detect_arucos_video.py
+    │   │   │   └── __init__.py
+    │   │   ├── camera/calibration/
+    │   │   │   ├── calibracion_camara.yml
+    │   │   │   ├── calibrate_camera.py
+    │   │   │   ├── foto_tablero_2.jpg
+    │   │   │   ├── foto_tablero.jpg
+    │   │   │   └── rectificar.py
+    │   │   ├── __init__.py
+    │   │   ├── launch/
+    │   │   │   ├── jetbot15.launch.py
+    │   │   │   └── nav2_odom.launch.py
+    │   │   ├── nav_struct.py
+    │   │   └── predefined_nav_lab.py
+    │   ├── package.xml
+    │   ├── resource/
+    │   │   └── g15_prii3_nav_jetbot
+    │   ├── setup.cfg
+    │   └── setup.py
+    ├── g15_prii3_nav_turtlebot/
+    │   ├── camera/calibration/
+    │   │   ├── calibracion_camara.yml
+    │   │   ├── calibrate_camera.py
+    │   │   ├── foto_tablero_2.jpg
+    │   │   ├── foto_tablero.jpg
+    │   │   └── rectificar.py
+    │   ├── g15_prii3_nav_turtlebot/
+    │   │   ├── aruco_detector.py
+    │   │   ├── arucos/
+    │   │   │   ├── detect_arucos_video.py
+    │   │   │   └── __init__.py
+    │   │   ├── autonomous_navigation.py
+    │   │   ├── autonomous_odom.py
+    │   │   ├── __init__.py
+    │   │   ├── nav_struct.py
+    │   │   ├── predefined_nav.py
+    │   │   └── visual_servoing.py
+    │   ├── launch/
+    │   │   ├── launch.py
+    │   │   └── sprint4.launch.py
+    │   ├── maps/
+    │   │   ├── mapa_f1l3.pgm
+    │   │   ├── mapa_f1l3.yaml
+    │   │   ├── mapa_lab.pgm
+    │   │   └── mapa_lab.yaml
+    │   ├── package.xml
+    │   ├── resource/
+    │   │   └── g15_prii3_nav_turtlebot
+    │   ├── setup.cfg
+    │   └── setup.py
+    └── g15_prii3_turtlesim/
+        ├── g15_prii3_turtlesim/
+        │   ├── comandos.txt
+        │   ├── __init__.py
+        │   ├── number_five.py
+        │   ├── number_one.py
+        │   └── writer_node.py
+        ├── launch/
+        │   └── launch.py
+        ├── package.xml
+        ├── resource/
+        │   └── g15_prii3_turtlesim
+        ├── setup.cfg
+        └── setup.py
 ```
 ---
 
@@ -163,15 +191,23 @@ El proyecto ha sido dividido de manera modular para evitar conflictos de integra
 - `writer_node.py` (Sprint 1) y `draw_number.py` (Sprint 2): Administran la lógica principal de ROS 2 y publican los comandos de velocidad en `cmd_vel`.
 - `number_one.py` y `number_five.py`: Contienen la lógica matemática aislada (cinemática) para los trazos de cada número.
 - `collision_avoidance.py`: Nodo de seguridad basado en el procesamiento de datos del LiDAR.
-- `detect_arucos_video.py` / `aruco_detector.py` (Sprint 3): Detectan marcadores ArUco (`DICT_5X5_100`) desde la cámara y publican la información en el tópico correspondiente.
+- `detect_arucos_video.py` / `aruco_detector.py` (Sprint 3–4): Detectan marcadores ArUco en tiempo real; en Sprint 4 se suscriben a la **cámara cenital** (`/overhead_camera/image_raw`) usando `DICT_4X4_100` y publican ID y posición de cada marcador en su topic `/overhead_camera/aruco_ID`.
 - `autonomous_navigation.py` (Sprint 3): Gestiona la navegación con Nav2 (`IR_PUERTA` → `LEER_ARUCO` → `IR_DESTINO`) y enlaza el ID leído con las coordenadas destino configuradas.
 - `predefined_nav.py` (Sprint 3): Script de prueba de navegación directa a coordenadas predefinidas.
+- `autonomous_odom.py` (Sprint 4): Navegación guiada por mapa y odometría sobre el tablero Eurobot (recorrido desde el centro por los marcadores del tablero y regreso al centro).
+- `visual_servoing.py` (Sprint 4): Navegación guiada por visión que utiliza la información de posición publicada por la **cámara cenital** (`/overhead_camera/aruco_ID`) para seguir los marcadores ArUco del tablero y del robot.
+- `sprint4.launch.py` (Sprint 4): Launch unificado con argumento `modo` (`autonomous_odom` o `visual_servoing`).
 
 ## Arquitectura y Novedades (Sprint 2)
 Para el paso a hardware real y simulación 3D, el proyecto incorpora las siguientes mejoras:
 1. **Evitación de Colisiones (LiDAR):** Un nodo independiente (`collision_avoidance`) procesa los datos del tópico `/scan`. Si detecta un obstáculo a menos de 0.5 metros en un cono frontal de 60º, pausa la rutina a través de un servicio personalizado y la reanuda al despejarse.
 2. **Estabilidad Hardware (10 Hz):** La frecuencia de publicación del `cmd_vel` se ha reducido a 10 Hz para evitar la saturación de red y los tirones mecánicos en los motores del robot real.
 3. **Graceful Shutdown:** Se ha implementado un bloque de apagado seguro (`try-except-finally`) para garantizar que el nodo destruye todas sus conexiones y detiene los motores de forma limpia al recibir una interrupción manual (Ctrl+C).
+
+## Arquitectura y Novedades (Sprint 4)
+1. **Tablero Eurobot sin AMCL:** Se utiliza `eurobot_gazebo` (`eurobot_world.launch.py` y `navigation.launch.py`) con TF `map -> odom` fija y `eurobot.yaml`, ya que el haz del LiDAR pasa por encima de la valla del tablero.
+2. **Seguimiento de ArUco con cámara cenital:** Se emplea la imagen de la **cámara cenital** (`/overhead_camera/image_raw`) para detectar y seguir en tiempo real los marcadores ArUco (`DICT_4X4_100`: 20–23 en tablero y 51–59 para robots, con el ID `57` asignado al grupo), publicando las coordenadas e ID de cada marcador en `/overhead_camera/aruco_ID`.
+3. **Selector de modo en un único launch:** `sprint4.launch.py` alterna entre `autonomous_odom` y `visual_servoing` por línea de comandos sin editar ni comentar código, aplicando esperas (`TimerAction) para que Gazebo termine de cargar el mundo y spawnear el robot antes de lanzar Nav2/RViz y los nodos.
 
 ## Guía de Instalación y Ejecución
 
@@ -291,7 +327,30 @@ ros2 launch g15_prii3_nav_turtlebot launch.py
 - **Flujo por defecto (`autonomous_navigation`):** Establece la pose inicial, espera a Nav2, navega hacia la puerta del laboratorio, lee el ID del ArUco y, según ese ID, busca las coordenadas destino configuradas en el código para enviar el robot hacia allí con Nav2.
 - **Probar `predefined_nav` en simulación:** Si se desea probar la navegación directa a coordenadas predefinidas en simulación, abre `src/g15_prii3_nav_turtlebot/launch/launch.py`, **comenta** el nodo de `autonomous_navigation` (y su entrada en `LaunchDescription`), **descomenta** el bloque de `predefined_nav` (y su entrada en `LaunchDescription`), recompila con `colcon build --packages-select g15_prii3_nav_turtlebot` y vuelve a ejecutar `ros2 launch g15_prii3_nav_turtlebot launch.py`.
 
-### 7. Cierre y Detención
+### 7. Ejecución en Simulación Eurobot (Odometría y Visual Servoing - Sprint 4)
+Todo el Sprint 4 en simulación se lanza desde el fichero único `sprint4.launch.py` (tras compilar con `colcon build` y hacer `source install/setup.bash`):
+* **Modo navegación por odometría (`autonomous_odom`, por defecto):** abre Gazebo (`eurobot_world.launch.py`), espera un margen, lanza Nav2 + RViz (`navigation.launch.py` con `eurobot.yaml`) y arranca `autonomous_odom`:
+
+  ```bash
+  ros2 launch g15_prii3_nav_turtlebot sprint4.launch.py modo:=autonomous_odom
+  ```
+
+* **Modo navegación por visión (`visual_servoing`):** abre Gazebo con `aruco:=57`, lanza `aruco_detector` suscrito a la **cámara cenital** (`-c /overhead_camera/image_raw`) y arranca `visual_servoing`:
+
+  ```bash
+  ros2 launch g15_prii3_nav_turtlebot sprint4.launch.py modo:=visual_servoing
+  ```
+
+**Comprobación rápida de topics ArUco (en otra terminal con `source install/setup.bash`):**
+
+```bash
+ros2 topic list | grep aruco
+ros2 topic echo /overhead_camera/aruco_20
+```
+
+*(Si en vuestro PC el spawn del robot (Gazebo) tarda más de lo previsto, ajustad los `period` de `TimerAction` dentro de `sprint4.launch.py` y recompilad el paquete).*
+
+### 8. Cierre y Detención
 Para detener la ejecución de manera segura:
 1. Ve a la terminal donde ejecutaste el comando `ros2 launch ...` (en el Sprint 2, la **Terminal 2**).
 2. Presiona **`Ctrl + C`** para detener los nodos y la simulación de forma limpia (el bloque *Graceful Shutdown* detiene los motores antes de cerrar).
